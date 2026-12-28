@@ -89,7 +89,7 @@ done
 
 # 3. Shell / dev tooling
 header "Shell / dev tooling"
-for cmd in direnv atuin uv just act gh jq yq; do
+for cmd in direnv atuin uv mise just act gh jq yq; do
   check_cmd "$cmd"
 done
 
@@ -123,6 +123,7 @@ check_file "$XDG_CONFIG_HOME/zsh/tools.zsh"
 check_file "$XDG_CONFIG_HOME/zsh/prompt.zsh"
 check_file "$XDG_CONFIG_HOME/zsh/fzf-tab.zsh"
 check_file "$XDG_CONFIG_HOME/zsh/notify.zsh"
+check_file "$XDG_CONFIG_HOME/zsh/syntax-highlighting.zsh"
 
 login_shell="${SHELL:-$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)}"
 if [[ "$login_shell" = */zsh ]]; then

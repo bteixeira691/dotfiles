@@ -17,9 +17,13 @@ ripgrep
 fd-find
 bat
 eza
+lsd
 zoxide
 btop
 yazi
+dust
+glow
+axel
 git-delta
 hyperfine
 watchexec
@@ -38,6 +42,7 @@ xh
 atuin
 direnv
 uv
+mise
 
 nodejs
 npm
