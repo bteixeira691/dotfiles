@@ -33,6 +33,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+CHEZMOI_SOURCE="$(cd "$CHEZMOI_SOURCE" && pwd)"
+
 # =============================================================================
 # Step 1: OS detection
 # =============================================================================
@@ -75,12 +77,19 @@ if [[ ! -d "$CHEZMOI_SOURCE/.git" ]] && ! git -C "$CHEZMOI_SOURCE" rev-parse --g
   (cd "$CHEZMOI_SOURCE" && git init -b main && git add -A && git commit -m "initial dotfiles" --allow-empty)
 fi
 
-# Ensure chezmoi source points to the dotfiles repo
-# --force allows overwriting a previous config that might point elsewhere (e.g. ~/.local/share/chezmoi)
-if [[ ! -f "$HOME/.config/chezmoi/chezmoi.toml" ]] \
-   || ! grep -q "sourceDir.*$CHEZMOI_SOURCE" "$HOME/.config/chezmoi/chezmoi.toml" 2>/dev/null; then
-  log "Configuring chezmoi source to $CHEZMOI_SOURCE"
-  chezmoi init --source "$CHEZMOI_SOURCE" --force
+# Point chezmoi at this checkout permanently (chezmoi's --source flag is
+# per-invocation only, so the sourceDir has to live in the config file).
+chezmoi_config="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoi.toml"
+mkdir -p "$(dirname "$chezmoi_config")"
+log "Configuring chezmoi sourceDir: $CHEZMOI_SOURCE"
+if [[ -f "$chezmoi_config" ]] && grep -q '^[[:space:]]*sourceDir[[:space:]]*=' "$chezmoi_config"; then
+  tmp_config="$chezmoi_config.tmp.$$"
+  awk -v p="$CHEZMOI_SOURCE" '
+    /^[[:space:]]*sourceDir[[:space:]]*=/ { print "sourceDir = \"" p "\""; next }
+    { print }
+  ' "$chezmoi_config" > "$tmp_config" && mv "$tmp_config" "$chezmoi_config"
+else
+  printf 'sourceDir = "%s"\n' "$CHEZMOI_SOURCE" >> "$chezmoi_config"
 fi
 
 log "Running chezmoi apply (backs up conflicts to ~/.local/share/chezmoi/backups)"
