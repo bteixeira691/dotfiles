@@ -6,13 +6,14 @@
 # Load order (matters!):
 #   1. options                 (this file; EXTENDED_GLOB before compinit)
 #   2. compinit                (this file, cached daily at $ZDOTDIR/.zcompdump)
-#   3. config files            (aliases, exports, vi-mode, tools)
+#   3. config files            (aliases, exports, vi-mode, tools, notify, prompt)
 #   4. fzf-tab plugin          (must come after compinit, before fzf keybindings)
 #   5. fzf keybindings         (this file, after the config block)
 #   6. direnv hook             (this file, after compinit)
 #   7. zoxide init             (this file)
-#   8. atuin init              (must be LAST so it can override Ctrl+R)
-#   9. zsh-syntax-highlighting (last in tools.zsh, to bind all widgets)
+#   8. atuin init              (after fzf so it can override Ctrl+R)
+#   9. herdr completion        (this file)
+#  10. zsh-syntax-highlighting (very last, to bind all widgets)
 
 # --- Options -----------------------------------------------------------------
 # Set before compinit: the compdump freshness check below uses (#q...) glob
@@ -113,6 +114,9 @@ command -v herdr >/dev/null && eval "$(herdr completion zsh)"
 if command -v atuin >/dev/null; then
   eval "$(atuin init zsh --disable-up-arrow)"
 fi
+
+# --- zsh-syntax-highlighting (MUST be last after all plugins) ----------------
+[[ -f $ZSH_CONFIG_DIR/syntax-highlighting.zsh ]] && source $ZSH_CONFIG_DIR/syntax-highlighting.zsh
 
 # --- Local overrides ---------------------------------------------------------
 # Machine-specific zsh settings (NOT in git)

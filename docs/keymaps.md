@@ -483,6 +483,12 @@ Source: `dot_config/zsh/*.zsh`. Vi mode uses `jj` to leave insert mode.
 | `bench` | hyperfine warm benchmark |
 | `reload` | Re-source `.zshrc` |
 
+### Syntax highlighting
+
+`syntax-highlighting.zsh` (loaded last) colors a valid command name **green**
+(PATH, alias, builtin, or function) and an unknown command **red**, so command
+typos are visible before pressing Enter.
+
 ### Long-command notification
 
 `notify.zsh` sends a desktop notification (duration + exit code) when an

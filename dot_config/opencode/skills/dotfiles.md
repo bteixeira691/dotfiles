@@ -107,13 +107,15 @@ If a tool is installed the same way on all platforms (e.g. `go install`, `cargo 
 
 - **Load order (in zshrc):**
   1. compinit
-  2. Source 5 user config files
+  2. Source user config files (aliases, exports, vi-mode, tools, notify, prompt)
   3. fzf-tab plugin (before fzf keybindings)
   4. fzf keybindings
   5. direnv hook
   6. zoxide init
-  7. atuin init (LAST)
-- **Plugins sourced in tools.zsh** (last): zsh-syntax-highlighting must be last.
+  7. herdr completion
+  8. atuin init (overrides Ctrl+R)
+  9. zsh-syntax-highlighting (MUST be last after all ZLE plugins)
+- **Command validity colors** live in `syntax-highlighting.zsh`: arg0 green, unknown-token red.
 
 ## Common gotchas
 

@@ -23,13 +23,5 @@ do
   [[ -f $plugin ]] && source $plugin && break
 done
 
-# --- zsh-syntax-highlighting (must be LAST among the plugins) --------------
-# After all the other plugins that modify widgets/keybinds
-for plugin in \
-  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-  /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-  /usr/local/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-  $HOME/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-do
-  [[ -f $plugin ]] && source $plugin && break
-done
+# zsh-syntax-highlighting is sourced at the end of .zshrc so it stays last
+# after fzf-tab, fzf bindings, and atuin.
