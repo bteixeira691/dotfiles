@@ -122,11 +122,13 @@ check_file "$XDG_CONFIG_HOME/zsh/vi-mode.zsh"
 check_file "$XDG_CONFIG_HOME/zsh/tools.zsh"
 check_file "$XDG_CONFIG_HOME/zsh/prompt.zsh"
 check_file "$XDG_CONFIG_HOME/zsh/fzf-tab.zsh"
+check_file "$XDG_CONFIG_HOME/zsh/notify.zsh"
 
-if [[ "$SHELL" = */zsh ]]; then
-  ok "SHELL is zsh: $SHELL"
+login_shell="${SHELL:-$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)}"
+if [[ "$login_shell" = */zsh ]]; then
+  ok "SHELL is zsh: $login_shell"
 else
-  fail "SHELL is not zsh (currently $SHELL)"
+  fail "SHELL is not zsh (currently ${login_shell:-unset})"
 fi
 
 # 7. Git config
@@ -222,7 +224,31 @@ done
   && ok "$HOME/.agents/skills/addy-agent-skills" \
   || warn "addy-agent-skills not found (optional, installed by post-install)"
 
-# 16. PATH / bin
+# 16. Herdr / OMP / ECC
+header "Herdr / OMP / ECC"
+for cmd in herdr herdr-app omp; do
+  check_cmd "$cmd"
+done
+check_file "$XDG_CONFIG_HOME/herdr/config.toml"
+check_file "$XDG_CONFIG_HOME/herdr-app/AGENTS.local.md"
+check_file "$XDG_CONFIG_HOME/herdr-app/layouts/herdr.json"
+check_file "$XDG_CONFIG_HOME/herdr-app/mods/projects/main.js"
+check_file "$HOME/.local/bin/herdr-zoxide"
+check_file "$HOME/.local/bin/herdr-nvim-nav"
+check_file "$HOME/.omp/agent/config.yml"
+check_file "$XDG_CONFIG_HOME/mise/config.toml"
+if command -v omp >/dev/null && omp plugin list 2>/dev/null | grep -q 'ecc-universal'; then
+  ok "OMP ECC plugin installed"
+else
+  fail "OMP ECC plugin missing (run: omp plugin install git:github.com/affaan-m/ECC)"
+fi
+if command -v herdr >/dev/null && herdr integration status 2>/dev/null | grep -q '^omp: current'; then
+  ok "Herdr integration: omp"
+else
+  warn "Herdr integration for omp not installed (run: herdr integration install omp)"
+fi
+
+# 17. PATH / bin
 header "PATH / bin"
 check_dir "$HOME/.local/bin"
 check_dir "$HOME/bin"

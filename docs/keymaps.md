@@ -341,6 +341,20 @@ fzf. Enter focuses the workspace already on that directory, or creates one
 there. Every shell registers the directory it starts in, so a fresh `git clone`
 or `herdr worktree create` is immediately reachable with `z <name>`.
 
+### Herdr app — Projects panel
+
+Source: `dot_config/herdr-app/AGENTS.local.md` and `mods/projects/main.js`.
+The `herdr` layout (`ctrl+shift+l` cycles layouts) adds a Projects section to
+the sidebar.
+
+| Action | Effect |
+|---|---|
+| Click project | Focus its live agent, or start/resume OMP (`omp --continue`) or OpenCode (`opencode --continue`) |
+| Right-click → Switch to OMP / OpenCode | Writes `.herdr/handoff.md` and hands the project to the other agent |
+| Right-click → Catch up | Asks the live agent to report repo status and next steps |
+| Right-click → Remove from list | Forgets the project in the panel, leaves it on disk |
+| `+` in Projects heading | Add another folder |
+
 ---
 
 ## Ghostty
@@ -356,6 +370,7 @@ Source: `dot_config/ghostty/config`. On macOS, `super` is **Cmd**.
 | `Super+Ctrl+Shift+Alt+Arrow` | Resize split |
 | `Super+Shift+Arrow` | Focus split in that direction |
 | `Super+R` | Reload Ghostty config |
+| `` Super+` `` (global) | Toggle quick terminal (top dropdown) |
 
 ---
 
@@ -467,6 +482,12 @@ Source: `dot_config/zsh/*.zsh`. Vi mode uses `jj` to leave insert mode.
 | `lzd`, `dimg` | lazydocker, dive |
 | `bench` | hyperfine warm benchmark |
 | `reload` | Re-source `.zshrc` |
+
+### Long-command notification
+
+`notify.zsh` sends a desktop notification (duration + exit code) when an
+interactive command runs for at least 10 s (override with
+`CMD_NOTIFY_THRESHOLD`) while no terminal or Herdr window is focused.
 
 ---
 

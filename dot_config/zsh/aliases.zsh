@@ -49,6 +49,9 @@ alias vi="nvim"
 alias vim="nvim"
 alias nvimcfg="nvim $XDG_CONFIG_HOME/nvim"
 
+# --- herdr -------------------------------------------------------------------
+alias h='herdr'
+
 # --- tmux --------------------------------------------------------------------
 alias t="tmux"
 alias ta="tmux attach"

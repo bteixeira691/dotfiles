@@ -4,6 +4,9 @@ set -euo pipefail
 
 echo "==> Post-install hooks"
 
+# Tools installed by this script land here first (Herdr, Herdr app, mise shims).
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+
 # Install LazyVim extras and sync plugins
 if command -v nvim >/dev/null; then
   echo "  -> nvim will install LazyVim plugins on first run"
@@ -105,7 +108,13 @@ fi
 # Bun: create global install dir (avoids warnings on first `bun add -g`)
 mkdir -p "$HOME/.bun/install/global" 2>/dev/null || true
 
-# mise: trust is per-project, not global — print a hint
+# mise: install global tools from ~/.config/mise/config.toml (omp, opencode, ...)
+if command -v mise >/dev/null; then
+  echo "  -> Installing mise global tools (mise install)"
+  mise install 2>/dev/null || echo "  -> mise install failed; run 'mise install' manually"
+else
+  echo "  -> mise not installed; skipping tool install (needed for omp/opencode)"
+fi
 echo "  -> mise: trust project configs with 'mise trust' inside each project"
 
 # yazi: create cache dir
@@ -114,6 +123,49 @@ mkdir -p "$HOME/.cache/yazi" 2>/dev/null || true
 # Pre-warm starship cache (faster first prompt)
 if command -v starship >/dev/null; then
   starship print-config >/dev/null 2>&1 || true
+fi
+
+# Herdr TUI (idempotent fallback if packages were skipped; install_herdr in lib.sh)
+if ! command -v herdr >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/herdr" ]]; then
+  echo "  -> Installing Herdr"
+  curl -fsSL https://herdr.dev/install.sh | sh \
+    || echo "  -> Herdr install failed; install from https://herdr.dev/tui/docs/install/"
+fi
+
+# Herdr desktop app (official installer: ~/.local/share/herdr-app + ~/.local/bin/herdr-app)
+if ! command -v herdr-app >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/herdr-app" ]]; then
+  echo "  -> Installing Herdr app"
+  curl -fsSL --retry 3 https://releases.herdr.dev/app/install.sh | sh \
+    || echo "  -> Herdr app install failed; install from https://herdr.dev"
+fi
+
+# Herdr app: select the Projects layout on a fresh install (mods/layouts come from chezmoi)
+if [[ -d "$HOME/.config/herdr-app" && ! -f "$HOME/.config/herdr-app/shared.json" ]]; then
+  printf '{"layout":"herdr"}\n' > "$HOME/.config/herdr-app/shared.json"
+  echo "  -> Herdr app layout set to 'herdr'"
+fi
+
+# Herdr integrations: agent state + session restore for OMP and OpenCode
+if command -v herdr >/dev/null; then
+  mkdir -p "$HOME/.omp/agent" "$HOME/.config/opencode"
+  for agent in omp opencode; do
+    if herdr integration install "$agent" >/dev/null 2>&1; then
+      echo "  -> Herdr integration installed: $agent"
+    fi
+  done
+fi
+
+# OMP: install the ECC plugin (skills, commands, hooks, rules)
+OMP_BIN="$(command -v omp 2>/dev/null || true)"
+[[ -z $OMP_BIN && -x "$HOME/.local/share/mise/shims/omp" ]] && OMP_BIN="$HOME/.local/share/mise/shims/omp"
+if [[ -n $OMP_BIN ]]; then
+  if ! "$OMP_BIN" plugin list 2>/dev/null | grep -q 'ecc-universal'; then
+    echo "  -> Installing ECC plugin for OMP"
+    "$OMP_BIN" plugin install git:github.com/affaan-m/ECC \
+      || echo "  -> ECC plugin install failed (run: omp plugin install git:github.com/affaan-m/ECC)"
+  fi
+else
+  echo "  -> omp not installed; skipping ECC plugin"
 fi
 
 # OpenCode: scaffold the ~/.config/opencode directories

@@ -59,6 +59,34 @@ tools:
     brew: btop
     winget: N/A
 
+  lsd:
+    arch: lsd
+    fedora: lsd
+    debian: lsd (apt or cargo install)
+    brew: lsd
+    winget: N/A
+
+  dust:
+    arch: dust
+    fedora: dust (cargo install if not in dnf)
+    debian: dust (cargo install if not in apt)
+    brew: dust
+    winget: N/A
+
+  glow:
+    arch: glow
+    fedora: glow
+    debian: glow (gh release download)
+    brew: glow
+    winget: N/A
+
+  axel:
+    arch: axel
+    fedora: axel
+    debian: axel
+    brew: axel
+    winget: N/A
+
   yazi:
     arch: yazi
     fedora: yazi
@@ -369,6 +397,19 @@ tools:
     debian: age
     brew: age
     winget: FiloSottile.age
+
+  # ===== Workspace / AI agents =====
+  herdr:
+    note: Official installer — https://herdr.dev/install.sh (scripts/lib.sh install_herdr); Omarchy ships `herdr`
+
+  herdr-app:
+    note: Official installer — curl -fsSL https://releases.herdr.dev/app/install.sh | sh (post-install)
+
+  oh-my-pi:
+    note: mise tool `oh-my-pi` (rename_exe = omp); dot_config/mise/config.toml + post-install `mise install`
+
+  ecc:
+    note: omp plugin install git:github.com/affaan-m/ECC (post-install)
 
   # ===== Not in package managers (custom install) =====
   gastown:

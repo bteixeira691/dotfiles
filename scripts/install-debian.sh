@@ -23,6 +23,11 @@ sudo apt-get install -y \
   kitty direnv just golang-go \
   xclip wl-clipboard
 
+# Optional CLI extras (install individually; skip when not packaged)
+for pkg in lsd dust glow axel; do
+  sudo apt-get install -y "$pkg" 2>/dev/null || echo "  -> $pkg not in apt, skipping"
+done
+
 # Tools not in apt (or older versions)
 if ! command -v eza >/dev/null; then
   log "Installing eza"
@@ -123,12 +128,13 @@ if ! command -v xh >/dev/null; then
 fi
 
 # Phase 1: shell upgrade tools
-for tool in atuin uv; do
+for tool in atuin uv mise; do
   if ! command -v "$tool" >/dev/null; then
     log "Installing $tool"
     case "$tool" in
       atuin)  curl -sSf https://raw.githubusercontent.com/atuinsh/atuin/main/install.sh | sh ;;
       uv)     curl -LsSf https://astral.sh/uv/install.sh | sh ;;
+      mise)   curl -fsSL https://mise.run | sh ;;
     esac
   fi
 done

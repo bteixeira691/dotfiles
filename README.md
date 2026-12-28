@@ -25,7 +25,8 @@ That's it. The bootstrap script handles everything:
 - Installs **chezmoi** + **age** if missing
 - Installs all 50+ CLI tools via the OS-specific package manager
 - Runs `chezmoi apply` to symlink all configs (backs up existing files)
-- Sets up zsh plugins, tmux plugin manager, git stubs
+- Sets up zsh plugins, git stubs
+- Provisions Herdr (TUI), the Herdr app, mise toolchains (`oh-my-pi`/OMP, OpenCode), Herdr OMP integrations, and the OMP ECC plugin
 - Installs gas town (`gt`, `bd`, `bv`) via `go install`
 
 **After bootstrap, open nvim once** to let LazyVim install plugins:
@@ -78,6 +79,8 @@ nvim ~/.gitconfig.personal    # personal identity (if applicable)
 See [`packages/manifest.yaml`](packages/manifest.yaml) for the full list with OS-specific package names.
 
 ### AI agent & gas town
+- **OMP (oh-my-pi)** — terminal agent; the **ECC** (`ecc-universal`) plugin adds 329 skills, 99 commands, lifecycle hooks, and engineering rules
+- **Herdr** — Herdr TUI config plus the Herdr app Projects panel (`dot_config/herdr-app/`) with per-project OMP/OpenCode handoff and session memory
 - **OpenCode** — daily-driver AI agent with 10 subagents and 10 skills
 - **Gas town** — multi-agent orchestrator (`gt`, `bd`, `bv`)
 
@@ -131,7 +134,7 @@ When you run `bootstrap.sh`, here's exactly what happens:
 | 5 | Runs `go install` for gas town (`gt`, `bd`, `bv`) |
 | 6 | Initializes chezmoi source (first time only) |
 | 7 | Runs `chezmoi apply --force` — symlinks all dotfiles, backs up conflicts |
-| 8 | Runs post-install: git stubs, zsh plugins, skills-lock hashes, scaffolders |
+| 8 | Runs post-install: git stubs, zsh plugins, mise tools (OMP/OpenCode), Herdr app + integrations, OMP ECC plugin, skills-lock hashes, scaffolders |
 
 ### After bootstrap
 
@@ -213,10 +216,13 @@ dotfiles/
 ├── .chezmoi/                       ← chezmoi config
 ├── dot_gitconfig.tmpl              ← ~/.gitconfig (template)
 ├── dot_zshenv                      ← ~/.zshenv
+├── dot_omp/agent/config.yml        ← OMP (oh-my-pi) config
 ├── dot_config/                     ← ~/.config/ (chezmoi maps dot_ → .)
 │   ├── nvim/                       ← LazyVim config
-│   ├── zsh/                        ← 6 user config files (aliases, exports, etc.)
+│   ├── zsh/                        ← user config files (aliases, exports, notify, etc.)
 │   ├── herdr/config.toml.tmpl      ← Herdr workspaces/tabs/panes + zoxide jump
+│   ├── herdr-app/                  ← Herdr app Projects mod + layout
+│   ├── mise/config.toml            ← global mise tools (OMP, OpenCode, ...)
 │   ├── ghostty/config
 │   ├── starship.toml
 │   ├── opencode/                   ← OpenCode AI agent config
@@ -228,7 +234,7 @@ dotfiles/
 ├── Brewfile                        ← macOS packages
 ├── scripts/
 │   ├── bootstrap.sh                ← main entry point (2-3 command setup)
-│   ├── lib.sh                      ← shared functions (detect OS, install gas town, etc.)
+│   ├── lib.sh                      ← shared functions (detect OS, Herdr, gas town, etc.)
 │   ├── install-{arch,fedora,debian,mac}.sh   ← OS-specific installers
 │   ├── install-windows.ps1         ← Windows (native) installer
 │   └── post-install.sh             ← hooks after chezmoi apply

@@ -1,0 +1,12 @@
+symbolPreset: nerd
+composer:
+  shape: band
+theme:
+  dark: titanium
+update:
+  auto: false
+setupVersion: 3
+modelRoles:
+  default: opencode-go/deepseek-v4.1-flash
+tui:
+  vimMode: true

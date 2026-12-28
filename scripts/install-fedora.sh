@@ -31,7 +31,7 @@ sudo dnf install -y \
   xclip wl-clipboard
 
 # Additional packages (may not be in all Fedora versions — skip if missing)
-for pkg in ghostty btop yazi fzf-tab mprocs lazydocker dive ctop bandwhich gitleaks xh just direnv act dotnet-sdk-9.0; do
+for pkg in ghostty btop yazi lsd dust glow axel fzf-tab mprocs lazydocker dive ctop bandwhich gitleaks xh just direnv act dotnet-sdk-9.0; do
   sudo dnf install -y "$pkg" 2>/dev/null && echo "  -> $pkg installed" || echo "  -> $pkg not in repos, will use fallback"
 done
 
@@ -70,12 +70,13 @@ if ! command -v zoxide >/dev/null; then
 fi
 
 # Phase 1: shell upgrade tools
-for tool in atuin uv; do
+for tool in atuin uv mise; do
   if ! command -v "$tool" >/dev/null; then
     log "Installing $tool"
     case "$tool" in
       atuin)  curl -sSf https://raw.githubusercontent.com/atuinsh/atuin/main/install.sh | sh ;;
       uv)     curl -LsSf https://astral.sh/uv/install.sh | sh ;;
+      mise)   curl -fsSL https://mise.run | sh ;;
     esac
   fi
 done

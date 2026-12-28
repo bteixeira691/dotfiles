@@ -14,6 +14,7 @@ window-padding-x = 14
 window-padding-y = 14
 window-decoration = client
 window-vsync = true
+background-opacity = 0.98
 confirm-close-surface = false
 resize-overlay = never
 gtk-toolbar-style = flat
@@ -51,9 +52,20 @@ palette = 15=#c0caf5
 # (Ghostty ships shell integration; enable features individually)
 shell-integration-features = no-cursor,ssh-env
 
+# --- Quick terminal ---------------------------------------------------------
+# Drop-down terminal toggled globally with Super+` (Hyprland >= 0.56 on Linux:
+# uses the vicinae-hotkey-v1 protocol, otherwise XDG Global Shortcuts).
+quick-terminal-position = top
+quick-terminal-autohide = true
+keybind = global:super+`=toggle_quick_terminal
+
 # --- Keybinds ---------------------------------------------------------------
 keybind = shift+insert=paste_from_clipboard
 keybind = control+insert=copy_to_clipboard
+# Send Shift+Enter as CSI-u so TUIs can distinguish it from Enter.
+keybind = shift+enter=csi:13;2u
+# Legacy encoding sends Alt+Shift+Enter the same as Alt+Enter; send CSI-u so tmux can match M-S-Enter.
+keybind = alt+shift+enter=csi:13;4u
 keybind = control+shift+c=copy_to_clipboard
 keybind = control+shift+v=paste_from_clipboard
 

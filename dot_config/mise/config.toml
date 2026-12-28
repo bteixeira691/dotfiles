@@ -1,0 +1,10 @@
+[tools]
+"aqua:dolthub/dolt" = "latest"
+codex = "latest"
+dotnet = "latest"
+go = "latest"
+node = "latest"
+oh-my-pi = { version = "latest", rename_exe = "omp" }
+opencode = "latest"
+
+[settings.upgrade]

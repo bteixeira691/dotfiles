@@ -7,6 +7,7 @@ format = """\
 $directory\
 $git_branch\
 $git_status\
+$cmd_duration\
 $time\
 $character\
 """
@@ -40,11 +41,14 @@ disabled = true
 truncation_length = 3
 truncation_symbol = "…/"
 style = "bold cyan"
+format = "[\uf07b $path]($style)[$read_only]($read_only_style)"
+read_only = "\uf023"
+read_only_style = "bold red"
 
 # Git
 [git_branch]
 style = "bold magenta"
-format = "[$branch]($style)"
+format = "[\ue725 $branch]($style)"
 
 [git_status]
 style = "bold red"
@@ -55,7 +59,7 @@ format = " [$all_status$ahead_behind]($style)"
 disabled = false
 time_format = "%R"
 style = "dimmed cyan"
-format = " [$time]($style)"
+format = "[\uf017 $time]($style)"
 
 # Prompt character
 [character]
@@ -83,7 +87,10 @@ disabled = true
 
 # Disable extras
 [cmd_duration]
-disabled = true
+disabled = false
+min_time = 2000
+style = "bold yellow"
+format = "[\uf252 $duration]($style)"
 
 [status]
 disabled = true

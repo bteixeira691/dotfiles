@@ -1,4 +1,6 @@
 # =================== zshrc ===================
+# Omarchy environment (OMARCHY_PATH + PATH); bash gets this from its own rc chain.
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
 # Interactive zsh config. Sourced for interactive shells only.
 #
 # Load order (matters!):
@@ -63,6 +65,7 @@ for f in \
   exports.zsh \
   vi-mode.zsh \
   tools.zsh \
+  notify.zsh \
   prompt.zsh
 do
   [[ -f "$ZSH_CONFIG_DIR/$f" ]] && source "$ZSH_CONFIG_DIR/$f"
@@ -102,6 +105,8 @@ if command -v zoxide >/dev/null; then
   # clones are immediately reachable with `z`.
   zoxide add -- "$PWD" 2>/dev/null || true
 fi
+
+command -v herdr >/dev/null && eval "$(herdr completion zsh)"
 
 # --- Atuin (MUST BE LAST — replaces Ctrl+R) ----------------------------------
 # https://atuin.sh — encrypted, searchable shell history

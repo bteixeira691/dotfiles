@@ -22,11 +22,11 @@ PACKAGES=(
   # Editor
   neovim lazygit gitui
   # Modern CLI
-  fzf ripgrep fd bat eza zoxide btop yazi
+  fzf ripgrep fd bat eza lsd zoxide btop yazi dust glow axel
   git-delta hyperfine watchexec lazydocker dive ctop bandwhich
   git-absorb gitleaks pre-commit miller sd trash-cli xh
   # Phase 1: shell upgrade
-  atuin direnv uv
+  atuin direnv uv mise
   # Language toolchains
   nodejs npm python python-pip ruff rustup dotnet-sdk go
   # Phase 2: dev workflow

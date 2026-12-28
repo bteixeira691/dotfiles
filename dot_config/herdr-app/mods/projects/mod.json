@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Add project folder", "command": "projects.add", "words": "projects folder add" },
+    { "title": "Refresh projects", "command": "projects.refresh", "words": "projects refresh scan" }
+  ]
+}
