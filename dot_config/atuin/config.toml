@@ -1,6 +1,6 @@
 # =================== Atuin ===================
-# https://atuin.sh — shell history with E2E encrypted sync.
-# Drop-in Ctrl+R replacement. Loads via `eval "$(atuin init zsh)"` in tools.zsh.
+# https://atuin.sh — shell history + capture/search/resume for coding-agent sessions.
+# Drop-in Ctrl+R replacement. Loads via `eval "$(atuin init zsh)"` in .zshrc.
 
 ## Path
 # Where the sqlite database lives
@@ -14,14 +14,8 @@ sync_address = "https://api.atuin.sh"
 ## Sync frequency (minutes). Set to 0 to disable auto-sync.
 sync_frequency = "10m"
 
-## Search mode: "fuzzy", "prefix", "fulltext", "skim"
-search_mode = "fuzzy"
-
-## Inline mode: show results in the prompt instead of full-screen
-inline_mode = false
-
-## Maximum number of results to show
-max_results = 100
+## Search mode: "fuzzy", "daemon-fuzzy", "prefix", "fulltext", "skim"
+search_mode = "daemon-fuzzy"
 
 ## Style: "compact" or "full"
 style = "compact"
@@ -61,3 +55,12 @@ show_help = true
 ## Key bindings (defaults shown, override if you want)
 # enter_accept = ["Return"]
 # exit = ["Esc", "Ctrl-c"]
+
+## Background daemon: required for Atuin Threads agent-session capture and MCP
+[daemon]
+enabled = true
+autostart = true
+
+## Threads: capture/search/resume agent sessions (OMP, OpenCode, Codex, Pi)
+[threads]
+enabled = true

@@ -29,6 +29,7 @@ That's it. The bootstrap script handles everything:
 - Installs the **Herdr app** (Projects panel + `herdr` layout), seeds the layout, and installs Herdr integrations for OMP and OpenCode
 - Installs the **OMP ECC plugin** (`ecc-universal`: skills, commands, lifecycle hooks, engineering rules)
 - Sets up **Git-backed OMP sync** (sessions, blobs, and Sharpshooter memory in a private repo) and enables Sharpshooter memory
+- Enables **Atuin Threads** for OMP session capture/search/resume, imports existing OMP sessions, and registers Atuin's local MCP server
 - Sets up zsh plugins, git stubs, OpenCode scaffolds, and scaffolders
 - Installs gas town (`gt`, `bd`, `bv`) via `go install`
 
@@ -64,7 +65,7 @@ nvim ~/.gitconfig.personal    # personal identity (if applicable)
 ### Shell (zsh)
 - **zsh-vi-mode** with vim cursor shapes
 - **Starship** prompt (Oh My Posh on Windows)
-- **Atuin** for encrypted, searchable shell history (replaces Ctrl+R)
+- **Atuin** for encrypted, searchable shell history (replaces Ctrl+R) and **Atuin Threads** for searching/resuming agent sessions across machines and harnesses
 - **fzf-tab** for fzf-powered tab completion
 - **direnv** for per-directory environments
 - **fzf, zoxide, autosuggestions, syntax-highlighting**
@@ -92,6 +93,7 @@ See [`packages/manifest.yaml`](packages/manifest.yaml) for the full list with OS
 ### AI agent & gas town
 - **OMP (oh-my-pi)** — terminal agent installed via mise (`oh-my-pi`, exposed as `omp`), configured in `private_dot_omp/private_agent/config.yml`; sessions/blobs and Sharpshooter memory are Git-backed by post-install
 - **ECC** (`ecc-universal`) — OMP plugin installed by post-install: 329 skills, 99 prompt commands (`/ecc-doctor`, `ecc-guide`, ...), engineering rules injected every turn (`<ecc-engineering-rules>`), session hooks, and Herdr OMP integration
+- **Atuin Threads** — captures OMP sessions into Atuin's encrypted store, imports existing sessions, exposes `atuin threads search/show/list`, `atuin resume`, and the local `atuin mcp` server registered in `~/.omp/agent/mcp.json`
 - **OpenCode** — configured via `dot_config/opencode/`; Herdr integration installed by post-install
 - **Herdr app** — Projects mod + layout in `dot_config/herdr-app/`; pick projects, switch OMP ↔ OpenCode (writes `.herdr/handoff.md`), catch up, and resume sessions
 - **Gas town** — multi-agent orchestrator (`gt`, `bd`, `bv`)
@@ -135,6 +137,19 @@ and remote history diverged; check `omp-sync status` or `git -C ~/git/omp-sessio
 and run `omp-sync sync` manually to resolve. Do not resume the same session on two
 PCs at once. The sync repo contains session transcripts and command output — keep it
 private.
+
+**Atuin Threads** runs alongside the raw Git backup:
+
+- Post-install enables `[threads]` capture and the Atuin daemon, imports OMP
+  sessions, and registers `atuin mcp` for OMP.
+- `atuin threads search <query>` / `ats <query>` searches captured prompts and
+  tool calls; `atuin resume` / `ar` picks a session and resumes, forks, or continues
+  it in another supported agent; `atuin threads list` / `atl` lists recent threads.
+- Threads stay local until you sign in (`atuin login` or `atuin register`) and run
+  `atuin sync`; Atuin sync is end-to-end encrypted and shares threads plus shell
+  history across PCs.
+- The Git repo remains the exact raw backup of OMP JSONL sessions, blobs, and
+  Sharpshooter memory. Atuin Threads is the indexed search/resume/MCP layer.
 
 ---
 
@@ -190,7 +205,7 @@ When you run `bootstrap.sh`, here's exactly what happens:
 | 5 | Runs `go install` for gas town (`gt`, `bd`, `bv`) |
 | 6 | Initializes git in the dotfiles checkout if needed |
 | 7 | Writes `sourceDir` to `~/.config/chezmoi/chezmoi.toml` and runs `chezmoi apply --force` |
-| 8 | Runs post-install: `mise install` (OMP/OpenCode), Herdr TUI fallback, Herdr app install + `herdr` layout seed, Herdr integrations (`omp`, `opencode`), OMP ECC plugin, Git-backed OMP sync (sessions/blobs/Sharpshooter memory), OpenCode scaffold/skills, git stubs, zsh plugin fallbacks, scaffolders |
+| 8 | Runs post-install: `mise install` (OMP/OpenCode), Herdr TUI fallback, Herdr app install + `herdr` layout seed, Herdr integrations (`omp`, `opencode`), OMP ECC plugin, Git-backed OMP sync (sessions/blobs/Sharpshooter memory), Atuin Threads + OMP MCP, OpenCode scaffold/skills, git stubs, zsh plugin fallbacks, scaffolders |
 
 ### After bootstrap
 
@@ -203,9 +218,13 @@ nano ~/.gitconfig.local       # name + email
 nano ~/.gitconfig.work        # work identity
 nano ~/.gitconfig.personal    # personal identity
 
-# 3. (Optional) Atuin cloud sync
+# 3. (Optional) Atuin cloud sync (also syncs Atuin Threads + shell history)
 atuin register -u <username> -e <email>
 atuin sync
+# Atuin Threads are already enabled locally; inspect with:
+atuin threads list        # or: atl
+atuin resume              # or: ar
+atuin threads search "..."
 
 # 4. (Optional) Initialize gas town
 gt town new

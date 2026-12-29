@@ -102,6 +102,9 @@ alias dst="direnv status"
 alias ah="atuin search"
 alias al="atuin search --limit 10"
 alias ast="atuin stats"
+alias ar="atuin resume"
+alias ats="atuin threads search"
+alias atl="atuin threads list"
 
 # --- just --------------------------------------------------------------------
 alias j="just"

@@ -494,7 +494,7 @@ Source: `dot_config/zsh/*.zsh`. Vi mode uses `jj` to leave insert mode.
 | `py`, `pyi`, `pyr`, `pip`, `venv`, `venvrm` | uv/Python helpers |
 | `n`, `nb`, `bunx` | Node/Bun |
 | `da`, `dr`, `dst` | direnv |
-| `ah`, `al`, `ast` | atuin |
+| `ah`, `al`, `ast`, `ar`, `ats`, `atl` | atuin search/stats/resume/threads |
 | `j`, `jl` | just |
 | `mp`, `arun` | mprocs, act |
 | `lzd`, `dimg` | lazydocker, dive |
@@ -525,6 +525,23 @@ interactive command runs for at least 10 s (override with
 | `**` + `Tab` | fzf completion trigger |
 | `Ctrl+r` | Atuin history search (overrides fzf history) |
 | `Ctrl+/` | Toggle preview in Atuin history |
+
+### Atuin Threads
+
+Post-install enables Atuin's daemon and `[threads]` capture, imports OMP sessions,
+and registers `atuin mcp` for OMP.
+
+| Command | Alias | Action |
+|---|---|---|
+| `atuin resume` | `ar` | Pick a captured agent session; resume, fork, or continue it |
+| `atuin threads search <query>` | `ats <query>` | Full-text search captured prompts/tool calls |
+| `atuin threads list` | `atl` | List recent captured threads |
+| `atuin threads import --harness omp` | — | Import existing OMP sessions (incremental) |
+| `atuin mcp` | — | Local MCP server (auto-registered for OMP) |
+
+Threads are local until you sign in and run `atuin sync`; sync is E2E encrypted
+and covers threads plus shell history across machines. The raw OMP Git backup
+(`omp-sync`) remains the exact session/blob snapshot.
 
 ---
 
@@ -579,7 +596,8 @@ Default lazydocker keys; `prefix+shift+d` in Herdr opens it.
 |---|---|---|
 | zoxide | `z <dir>`, `zi`, `cd <dir>` | Installed; `z` and `zi` are shell functions from `.zshrc` |
 | fzf | `Ctrl+g`, `Alt+c`, `**` + `Tab` | `Ctrl+T` is shadowed by the Herdr prefix |
-| Atuin | `Ctrl+r` | Overrides fzf history; encrypted history DB |
+| Atuin | `Ctrl+r`, `ah`, `al`, `ast` | Overrides fzf history; encrypted history DB |
+| Atuin Threads | `ar`, `ats`, `atl` | Agent session search/resume/MCP across machines |
 | direnv | `da`, `dr`, `dst` | Hook is loaded in `.zshrc` |
 | mise | `mise` | Installed; `mise activate zsh` runs from `tools.zsh` |
 | starship | Prompt | `prompt.zsh` |

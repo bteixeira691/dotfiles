@@ -176,6 +176,20 @@ if [[ -f "$dotfiles_root/scripts/omp-sync-setup.sh" ]]; then
     || echo "  -> OMP sync setup failed; rerun: bash $dotfiles_root/scripts/omp-sync-setup.sh"
 fi
 
+# Atuin Threads: capture/search/resume agent sessions + local MCP server for OMP
+if command -v atuin >/dev/null; then
+  echo "  -> Enabling Atuin Threads for OMP"
+  if atuin setup --only --threads --daemon --no-import --mcp --agents omp >/dev/null 2>&1; then
+    if atuin threads import --harness omp --style plain >/dev/null 2>&1; then
+      echo "  -> Imported existing OMP sessions into Atuin Threads"
+    else
+      echo "  -> Atuin Threads import skipped (run: atuin threads import --harness omp)"
+    fi
+  else
+    echo "  -> Atuin Threads setup failed (run: atuin setup --only --threads --daemon --no-import --mcp --agents omp)"
+  fi
+fi
+
 # OpenCode: scaffold the ~/.config/opencode directories
 mkdir -p "$HOME/.config/opencode"/{agents,skills,commands,themes,instructions}
 mkdir -p "$HOME/.agents/skills" "$HOME/.opencode/skills"

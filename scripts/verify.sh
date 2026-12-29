@@ -208,6 +208,21 @@ if command -v atuin >/dev/null; then
   else
     warn "atuin history db not found (run 'atuin import auto')"
   fi
+  if [[ "$(atuin config get threads.enabled 2>/dev/null || true)" == "true" ]]; then
+    ok "Atuin Threads enabled"
+  else
+    warn "Atuin Threads disabled (run: atuin setup --only --threads --daemon --no-import --mcp --agents omp)"
+  fi
+  if atuin daemon status 2>/dev/null | grep -q '^Daemon running'; then
+    ok "Atuin daemon running"
+  else
+    warn "Atuin daemon not running (run: atuin daemon start)"
+  fi
+  if [[ -f "$HOME/.omp/agent/mcp.json" ]] && grep -q '"atuin"' "$HOME/.omp/agent/mcp.json"; then
+    ok "Atuin MCP registered for OMP"
+  else
+    warn "Atuin MCP not registered for OMP (run: atuin setup --only --threads --daemon --no-import --mcp --agents omp)"
+  fi
 fi
 
 # 14. Starship
