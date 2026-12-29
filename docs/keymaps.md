@@ -322,6 +322,24 @@ Prefix: **`ctrl+b`**. Source: `dot_config/herdr/config.toml.tmpl`.
 | `prefix+f` | zoxide jump: pick a directory in fzf, open/focus its workspace |
 | `ctrl+shift+up` / `ctrl+shift+down` | Move workspace up/down |
 
+### Terminal clipboard
+
+Herdr TUI: selecting text with the mouse **copies it automatically**
+(`copy_on_select = true`). In Ghostty, use `Ctrl+Shift+C` / `Ctrl+Shift+V`.
+
+Herdr app (`dot_config/herdr-app/keys.json`):
+
+| Key | Action |
+|---|---|
+| Mouse drag release | Copy selection automatically |
+| `Ctrl+Shift+C` / `Ctrl+Insert` | Copy selection |
+| `Ctrl+Shift+V` / `Shift+Insert` | Paste clipboard |
+| `Ctrl+V` | Paste clipboard text (does not interrupt shell) |
+| `Ctrl+Alt+V` | Paste clipboard image / file |
+| `Ctrl+Shift+F` | Search terminal |
+
+`Ctrl+C` is deliberately not bound — it still sends SIGINT to the terminal program.
+
 **Why zoom can look broken:** `prefix+z` only toggles zoom when the active tab
 has more than one pane. On a single pane Herdr returns `single_pane` and does
 nothing. Split first (`prefix+|` or `prefix+minus`), then zoom.

@@ -20,3 +20,7 @@
     (`projects.refresh`).
 - Shipped mods/layouts are untouched; `herdr-app check ~/.config/herdr-app/mods/projects`
   passes and `herdr-app status` has no errors.
+- Terminal clipboard: `keys.json` is tracked (`dot_config/herdr-app/keys.json`).
+  Mouse selection copies automatically (`copy_on_select = true`). `Ctrl+Shift+C ||
+  Ctrl+Insert` copy; `Ctrl+Shift+V || Shift+Insert || Ctrl+V` paste text;
+  `Ctrl+Alt+V` pastes clipboard images. `Ctrl+C` remains SIGINT.
