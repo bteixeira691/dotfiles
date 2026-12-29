@@ -116,16 +116,25 @@ repo and can be re-run after authentication. Override with `OMP_SYNC_REMOTE=...`
 `OMP_SYNC_DIR=...`, or `OMP_SYNC_REPO_NAME=...`; disable auto-creation with
 `OMP_SYNC_CREATE=0`.
 
+Sync is automatic when `omp` starts and stops. `~/.local/bin/omp` is a wrapper ahead
+of the mise shim that runs a safe fast-forward pull before starting the real OMP,
+and a commit + push after OMP exits. Concurrent OMP sessions are tracked; the push
+is deferred until the last session exits so active session files are never committed
+mid-write. Control subcommands (`omp config`, `omp plugin`, etc.), internal OMP
+workers, and nested shells spawned by OMP bypass the wrapper.
+
 ```bash
-omp-sync status   # show repo + working tree state
-omp-sync pull     # pull changes before starting OMP on another PC
-omp-sync push     # commit + push after finishing work
-omp-sync sync     # pull, then commit + push
+omp-sync status   # repo/link/active sessions + recent sync log
+omp-sync pull     # manual safe fast-forward pull
+omp-sync push     # manual commit + integrate remote + push
+omp-sync sync     # manual pull, then commit + push
 ```
 
-Do not resume the same session on two PCs at once; commit on one PC and pull on
-the other first. The sync repo contains session transcripts and command output —
-keep it private.
+Automatic sync skips safely when a pull would overwrite local changes or when local
+and remote history diverged; check `omp-sync status` or `git -C ~/git/omp-sessions`
+and run `omp-sync sync` manually to resolve. Do not resume the same session on two
+PCs at once. The sync repo contains session transcripts and command output — keep it
+private.
 
 ---
 
@@ -281,7 +290,7 @@ dotfiles/
 │   ├── starship.toml
 │   ├── opencode/                   ← OpenCode agents/skills/commands/themes
 │   └── ... (atuin, yazi, btop, lazygit, tmux, uv, ripgrep, etc.)
-├── dot_local/bin/                  ← ~/.local/bin/ helpers (herdr-zoxide, herdr-nvim-nav, herdr-move-workspace, omp-sync)
+├── dot_local/bin/                  ← ~/.local/bin/ helpers (omp wrapper + omp-sync, herdr-zoxide, herdr-nvim-nav, herdr-move-workspace)
 ├── packages/
 │   ├── manifest.yaml               ← single tool manifest (all tools, per OS)
 │   ├── arch.txt                    ← Arch package list (reference)

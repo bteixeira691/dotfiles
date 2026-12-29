@@ -1,50 +1,290 @@
 #!/usr/bin/env bash
 # omp-sync — sync the Git-backed OMP sessions, blobs, and Sharpshooter memory.
+#
+# Automatic mode: the ~/.local/bin/omp wrapper calls `begin` before OMP runs and
+# `end` after it exits. Multiple concurrent OMP sessions defer pushing until the
+# last one exits, so active session files are not committed mid-write.
 set -euo pipefail
 
 SYNC_DIR="${OMP_SYNC_DIR:-$HOME/git/omp-sessions}"
+AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
+ACTIVE_DIR="$SYNC_DIR/.git/omp-active"
+LOCK_FILE="$SYNC_DIR/.git/omp-sync.lock"
+LOG_FILE="$SYNC_DIR/.git/omp-sync.log"
 
 usage() {
   cat <<'USAGE'
 Usage: omp-sync [status|pull|push|sync]
 
-  status   Show repo and working-tree status (default)
-  pull     Pull remote changes before starting OMP on another PC
-  push     Commit and push local OMP sessions/memory
+  status   Show repo, link, active-session, and recent sync status (default)
+  pull     Fetch and fast-forward if safe
+  push     Commit local changes, integrate remote, and push
   sync     Pull, then commit and push
+
+Automatic sync runs when `omp` starts and exits (via the ~/.local/bin/omp
+wrapper). The `begin`/`end` commands are internal to that wrapper.
 USAGE
 }
 
-if [[ ! -d "$SYNC_DIR/.git" ]]; then
-  echo "omp-sync: repo not found at $SYNC_DIR" >&2
-  echo "Run: bash ~/dotfiles/scripts/omp-sync-setup.sh" >&2
-  exit 1
-fi
+warn() {
+  printf 'omp-sync: %s\n' "$*" >&2
+  if [[ -d "$SYNC_DIR/.git" ]]; then
+    printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$LOG_FILE" 2>/dev/null || true
+  fi
+}
+
+canonical_dir() {
+  (cd "$1" 2>/dev/null && pwd -P) || true
+}
+
+is_linked() {
+  [[ -L "$AGENT_DIR/sessions" ]] || return 1
+  local sessions_real sync_real
+  sessions_real="$(canonical_dir "$AGENT_DIR/sessions")"
+  sync_real="$(canonical_dir "$SYNC_DIR/sessions")"
+  [[ -n "$sessions_real" && "$sessions_real" == "$sync_real" ]]
+}
+
+require_repo() {
+  if [[ ! -d "$SYNC_DIR/.git" ]]; then
+    echo "omp-sync: repo not found at $SYNC_DIR" >&2
+    echo "Run: bash ~/dotfiles/scripts/omp-sync-setup.sh" >&2
+    exit 1
+  fi
+}
+
+acquire_lock() {
+  mkdir -p "$SYNC_DIR/.git"
+
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"$LOCK_FILE"
+    if ! flock -w 30 9; then
+      warn "timed out waiting for sync lock"
+      exit 1
+    fi
+    return 0
+  fi
+
+  local lockdir="${LOCK_FILE}.d" pid waited=0
+  while ! mkdir "$lockdir" 2>/dev/null; do
+    pid="$(cat "$lockdir/pid" 2>/dev/null || true)"
+    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
+      rm -rf "$lockdir"
+      continue
+    fi
+    sleep 0.2
+    waited=$((waited + 1))
+    if ((waited >= 150)); then
+      warn "timed out waiting for sync lock"
+      exit 1
+    fi
+  done
+  printf '%s\n' "$$" > "$lockdir/pid"
+  LOCK_DIR="$lockdir"
+  trap 'rm -rf "$LOCK_DIR"' EXIT
+}
+
+prune_active() {
+  mkdir -p "$ACTIVE_DIR"
+  local f pid
+  for f in "$ACTIVE_DIR"/*; do
+    [[ -e "$f" ]] || continue
+    pid="${f##*/}"
+    if [[ ! "$pid" =~ ^[0-9]+$ ]] || ! kill -0 "$pid" 2>/dev/null; then
+      rm -f "$f"
+    fi
+  done
+}
+
+active_count() {
+  local f count=0
+  for f in "$ACTIVE_DIR"/*; do
+    [[ -e "$f" ]] && count=$((count + 1))
+  done
+  printf '%s\n' "$count"
+}
+
+current_branch() {
+  git -C "$SYNC_DIR" symbolic-ref --quiet --short HEAD 2>/dev/null || echo main
+}
+
+has_origin() {
+  git -C "$SYNC_DIR" remote get-url origin >/dev/null 2>&1
+}
+
+fetch_origin() {
+  local branch="$1"
+  if command -v timeout >/dev/null 2>&1; then
+    GIT_TERMINAL_PROMPT=0 \
+    GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=5}" \
+      timeout 15 git -C "$SYNC_DIR" fetch --quiet origin "$branch"
+  else
+    GIT_TERMINAL_PROMPT=0 \
+    GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=5}" \
+      git -C "$SYNC_DIR" fetch --quiet origin "$branch"
+  fi
+}
+
+pull_safe() {
+  if ! has_origin; then
+    return 0
+  fi
+
+  local branch remote_ref
+  branch="$(current_branch)"
+  if ! fetch_origin "$branch"; then
+    warn "fetch failed (offline or auth); skipping pull"
+    return 1
+  fi
+
+  remote_ref="refs/remotes/origin/$branch"
+  if ! git -C "$SYNC_DIR" rev-parse --verify --quiet "$remote_ref" >/dev/null; then
+    return 0
+  fi
+
+  if git -C "$SYNC_DIR" merge-base --is-ancestor HEAD "$remote_ref" 2>/dev/null; then
+    if ! git -C "$SYNC_DIR" merge --ff-only "$remote_ref" >/dev/null 2>&1; then
+      warn "pull blocked by local changes/conflict; skipped"
+      return 1
+    fi
+  elif ! git -C "$SYNC_DIR" merge-base --is-ancestor "$remote_ref" HEAD 2>/dev/null; then
+    warn "local and remote diverged; skipping automatic pull (run omp-sync sync)"
+    return 1
+  fi
+  return 0
+}
+
+commit_local() {
+  git -C "$SYNC_DIR" add -A
+  if ! git -C "$SYNC_DIR" diff --cached --quiet; then
+    local host
+    host="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)"
+    git -C "$SYNC_DIR" commit -m "chore: sync OMP state from $host ($(date -u +%Y-%m-%dT%H:%M:%SZ))" >/dev/null
+  fi
+}
+
+push_safe() {
+  if ! has_origin; then
+    warn "no git remote configured (set one with git -C $SYNC_DIR remote add origin URL)"
+    return 1
+  fi
+
+  commit_local
+
+  local branch remote_ref
+  branch="$(current_branch)"
+  if ! fetch_origin "$branch"; then
+    warn "fetch failed; commit saved locally and push deferred"
+    return 1
+  fi
+
+  remote_ref="refs/remotes/origin/$branch"
+  if git -C "$SYNC_DIR" rev-parse --verify --quiet "$remote_ref" >/dev/null; then
+    if ! git -C "$SYNC_DIR" merge-base --is-ancestor "$remote_ref" HEAD 2>/dev/null; then
+      if git -C "$SYNC_DIR" merge-base --is-ancestor HEAD "$remote_ref" 2>/dev/null; then
+        if ! git -C "$SYNC_DIR" merge --ff-only "$remote_ref" >/dev/null 2>&1; then
+          warn "pull blocked by local changes; push deferred"
+          return 1
+        fi
+      else
+        if [[ -n "$(git -C "$SYNC_DIR" status --porcelain --untracked-files=no)" ]]; then
+          warn "other writes in progress; push deferred"
+          return 1
+        fi
+        if ! git -C "$SYNC_DIR" rebase "$remote_ref" >/dev/null 2>&1; then
+          git -C "$SYNC_DIR" rebase --abort >/dev/null 2>&1 || true
+          warn "rebase conflict; resolve manually in $SYNC_DIR"
+          return 1
+        fi
+      fi
+    fi
+  fi
+
+  local push_ok=0
+  if command -v timeout >/dev/null 2>&1; then
+    GIT_TERMINAL_PROMPT=0 \
+    GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=5}" \
+      timeout 30 git -C "$SYNC_DIR" push -u origin "$branch" >/dev/null 2>&1 && push_ok=1
+  else
+    GIT_TERMINAL_PROMPT=0 \
+    GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=5}" \
+      git -C "$SYNC_DIR" push -u origin "$branch" >/dev/null 2>&1 && push_ok=1
+  fi
+  if [[ $push_ok -ne 1 ]]; then
+    warn "push failed; commit saved locally and push deferred"
+    return 1
+  fi
+  return 0
+}
 
 cmd="${1:-status}"
 case "$cmd" in
   status)
+    require_repo
     git -C "$SYNC_DIR" status --short --branch
+    if is_linked; then
+      echo "linked: yes"
+    else
+      echo "linked: no (run: bash ~/dotfiles/scripts/omp-sync-setup.sh)"
+    fi
+    echo "active OMP sessions: $(active_count)"
+    if [[ -f "$LOG_FILE" ]]; then
+      echo "--- recent sync log ---"
+      tail -n 5 "$LOG_FILE"
+    fi
     ;;
   pull)
-    git -C "$SYNC_DIR" pull --rebase --autostash
+    require_repo
+    acquire_lock
+    pull_safe
     ;;
   push)
-    git -C "$SYNC_DIR" add -A
-    if ! git -C "$SYNC_DIR" diff --cached --quiet; then
-      host="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)"
-      git -C "$SYNC_DIR" commit -m "chore: sync OMP state from $host ($(date -u +%Y-%m-%dT%H:%M:%SZ))" >/dev/null
-    fi
-    branch="$(git -C "$SYNC_DIR" branch --show-current 2>/dev/null || echo main)"
-    if ! git -C "$SYNC_DIR" remote get-url origin >/dev/null 2>&1; then
-      echo "omp-sync: no git remote configured (set one with git -C $SYNC_DIR remote add origin URL)" >&2
-      exit 1
-    fi
-    git -C "$SYNC_DIR" push -u origin "$branch"
+    require_repo
+    acquire_lock
+    push_safe
     ;;
   sync)
-    "$0" pull
-    "$0" push
+    require_repo
+    acquire_lock
+    pull_safe || true
+    push_safe
+    ;;
+  begin)
+    require_repo
+    pid="${2:-}"
+    if [[ -z "$pid" ]]; then
+      echo "omp-sync: begin requires a pid" >&2
+      exit 2
+    fi
+    if ! is_linked; then
+      warn "OMP sync is not linked yet; run: bash ~/dotfiles/scripts/omp-sync-setup.sh"
+      exit 0
+    fi
+    acquire_lock
+    prune_active
+    : > "$ACTIVE_DIR/$pid"
+    pull_safe || true
+    ;;
+  end)
+    require_repo
+    pid="${2:-}"
+    if [[ -z "$pid" ]]; then
+      echo "omp-sync: end requires a pid" >&2
+      exit 2
+    fi
+    acquire_lock
+    prune_active
+    rm -f "$ACTIVE_DIR/$pid"
+    prune_active
+    if ! is_linked; then
+      exit 0
+    fi
+    if [[ "$(active_count)" -gt 0 ]]; then
+      printf '%s skipped push: %s other OMP session(s) active\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(active_count)" >> "$LOG_FILE" 2>/dev/null || true
+      exit 0
+    fi
+    push_safe || true
     ;;
   -h|--help|help)
     usage

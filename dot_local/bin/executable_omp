@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# omp — wrapper that syncs OMP sessions/memory on start and stop.
+#
+# ~/.local/bin is ahead of the mise shims in PATH, so interactive invocations
+# (`omp`, `omp --continue`, Herdr's `omp --continue`, etc.) run automatic
+# omp-sync pull/push around the real binary. Control subcommands and nested
+# OMP workers bypass the wrapper.
+set -u
+
+SELF="$0"
+
+find_real_omp() {
+  local dir candidate
+  local old_ifs="$IFS"
+  IFS=:
+  for dir in $PATH; do
+    [[ -n "$dir" ]] || dir="."
+    candidate="$dir/omp"
+    [[ -x "$candidate" ]] || continue
+    [[ "$candidate" -ef "$SELF" ]] && continue
+    IFS="$old_ifs"
+    printf '%s\n' "$candidate"
+    return 0
+  done
+  IFS="$old_ifs"
+
+  candidate="$HOME/.local/share/mise/shims/omp"
+  if [[ -x "$candidate" && ! "$candidate" -ef "$SELF" ]]; then
+    printf '%s\n' "$candidate"
+    return 0
+  fi
+  return 1
+}
+
+is_bypass() {
+  # Nested shells spawned by OMP already mark themselves, and the child OMP
+  # process sets OMP_SYNC_WRAPPED to prevent accidental recursive syncing.
+  [[ "${OMPCODE:-}" == "1" ]] && return 0
+  [[ "${OMP_SYNC_WRAPPED:-}" == "1" ]] && return 0
+  [[ $# -eq 0 ]] && return 1
+
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      __omp_worker*) return 0 ;;
+      --no-session|--export|--alias|--help|-h|--version|-v|--profile|--session-dir) return 0 ;;
+    esac
+  done
+
+  # First positional token as an OMP subcommand is not an interactive session.
+  if [[ "$1" != -* ]]; then
+    case "$1" in
+      acp|agents|anonymize|auth|auth-broker|auth-gateway|bash|bench|browser-relay|\
+      cleanse|clip|collab|commit|completions|compress|config|debug|dry-balance|\
+      find|gallery|gc|git|grep|grievances|if-bench|images|install|join|login|\
+      models|mv|play|plugin|predict|ps|read|render|render-system|say|search|\
+      secrets|session|setup|sh|share|shell|size-bench|skill|spot|ssh|stats|\
+      stream|tiny-models|token|toks|ttsr|update|usage|wm-bench|worktree|zsh)
+        return 0
+        ;;
+    esac
+  fi
+  return 1
+}
+
+if ! REAL_OMP="$(find_real_omp)"; then
+  echo "omp: real omp binary not found in PATH or mise shims" >&2
+  exit 127
+fi
+
+if is_bypass "$@"; then
+  exec "$REAL_OMP" "$@"
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SYNC_BIN="$SCRIPT_DIR/omp-sync"
+
+if [[ -x "$SYNC_BIN" ]]; then
+  "$SYNC_BIN" begin "$$" >/dev/null || true
+fi
+
+on_exit() {
+  local status=$?
+  trap - EXIT
+  if [[ -x "$SYNC_BIN" ]]; then
+    "$SYNC_BIN" end "$$" >/dev/null || true
+  fi
+  exit "$status"
+}
+trap on_exit EXIT
+
+OMP_SYNC_WRAPPED=1 "$REAL_OMP" "$@"

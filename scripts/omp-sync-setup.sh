@@ -265,4 +265,9 @@ link_omp_dirs
 initial_commit_and_push
 
 ok "OMP sync ready: $SYNC_DIR"
-echo "  Sync manually with: omp-sync pull | push | sync | status"
+if [[ -x "$HOME/.local/bin/omp" && -x "$HOME/.local/bin/omp-sync" ]]; then
+  echo "  Automatic sync is active on omp start/stop (via ~/.local/bin/omp)"
+else
+  warn "~/.local/bin/omp or omp-sync missing; run: chezmoi apply"
+  echo "  Manual sync: omp-sync pull | push | sync | status"
+fi
