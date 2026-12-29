@@ -123,12 +123,9 @@ configure_repo() {
 }
 
 setup_repo() {
-  local remote_heads=""
   ensure_remote
 
-  if probe_remote; then
-    remote_heads="$(GIT_TERMINAL_PROMPT=0 git ls-remote --heads "$REMOTE" 2>/dev/null || true)"
-  elif [[ -n $REMOTE ]]; then
+  if ! probe_remote && [[ -n $REMOTE ]]; then
     warn "OMP sync remote not reachable: $REMOTE"
   fi
 
@@ -149,7 +146,6 @@ setup_repo() {
   fi
 
   configure_repo
-  REPO_HAD_HEADS=$([[ -n $remote_heads ]] && echo 1 || echo 0)
   return 0
 }
 
@@ -230,21 +226,26 @@ link_omp_dirs() {
 }
 
 initial_commit_and_push() {
-  local branch
-  if git -C "$SYNC_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
-    return 0
-  fi
-
+  local branch host
   git -C "$SYNC_DIR" add -A
-  if ! git -C "$SYNC_DIR" diff --cached --quiet; then
-    git -C "$SYNC_DIR" commit -m "chore: initialize OMP sync state" >/dev/null
+
+  if ! git -C "$SYNC_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
+    if ! git -C "$SYNC_DIR" diff --cached --quiet; then
+      git -C "$SYNC_DIR" commit -m "chore: initialize OMP sync state" >/dev/null
+    fi
+  elif ! git -C "$SYNC_DIR" diff --cached --quiet; then
+    host="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)"
+    git -C "$SYNC_DIR" commit -m "chore: sync OMP state from $host" >/dev/null
   fi
 
-  if [[ $REMOTE_READY == 1 && $REPO_HAD_HEADS == 0 ]] && git -C "$SYNC_DIR" remote get-url origin >/dev/null 2>&1; then
+  if [[ $REMOTE_READY == 1 ]] && git -C "$SYNC_DIR" remote get-url origin >/dev/null 2>&1; then
     branch="$(git -C "$SYNC_DIR" branch --show-current 2>/dev/null || echo main)"
-    log "Pushing initial OMP sync state to origin"
-    if ! GIT_TERMINAL_PROMPT=0 git -C "$SYNC_DIR" push -u origin "$branch" >/dev/null 2>&1; then
-      warn "Could not push initial OMP state; run: omp-sync push"
+    if ! git -C "$SYNC_DIR" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1 \
+      || [[ -n "$(git -C "$SYNC_DIR" log '@{u}..HEAD' --oneline 2>/dev/null || true)" ]]; then
+      log "Pushing OMP sync state to origin"
+      if ! GIT_TERMINAL_PROMPT=0 git -C "$SYNC_DIR" push -u origin "$branch" >/dev/null 2>&1; then
+        warn "Could not push OMP state; run: omp-sync push"
+      fi
     fi
   elif [[ $REMOTE_READY == 0 && -n $REMOTE ]]; then
     warn "OMP sync repo is local-only; create/push the remote, then run: omp-sync push"
