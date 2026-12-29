@@ -28,6 +28,7 @@ That's it. The bootstrap script handles everything:
 - Runs `mise install` for global tools (`oh-my-pi` → `omp`, OpenCode, Codex, dolt, dotnet, go, node)
 - Installs the **Herdr app** (Projects panel + `herdr` layout), seeds the layout, and installs Herdr integrations for OMP and OpenCode
 - Installs the **OMP ECC plugin** (`ecc-universal`: skills, commands, lifecycle hooks, engineering rules)
+- Sets up **Git-backed OMP sync** (sessions, blobs, and Sharpshooter memory in a private repo) and enables Sharpshooter memory
 - Sets up zsh plugins, git stubs, OpenCode scaffolds, and scaffolders
 - Installs gas town (`gt`, `bd`, `bv`) via `go install`
 
@@ -89,11 +90,42 @@ nvim ~/.gitconfig.personal    # personal identity (if applicable)
 See [`packages/manifest.yaml`](packages/manifest.yaml) for the full list with OS-specific package names.
 
 ### AI agent & gas town
-- **OMP (oh-my-pi)** — terminal agent installed via mise (`oh-my-pi`, exposed as `omp`), configured in `private_dot_omp/private_agent/config.yml`
+- **OMP (oh-my-pi)** — terminal agent installed via mise (`oh-my-pi`, exposed as `omp`), configured in `private_dot_omp/private_agent/config.yml`; sessions/blobs and Sharpshooter memory are Git-backed by post-install
 - **ECC** (`ecc-universal`) — OMP plugin installed by post-install: 329 skills, 99 prompt commands (`/ecc-doctor`, `ecc-guide`, ...), engineering rules injected every turn (`<ecc-engineering-rules>`), session hooks, and Herdr OMP integration
 - **OpenCode** — configured via `dot_config/opencode/`; Herdr integration installed by post-install
 - **Herdr app** — Projects mod + layout in `dot_config/herdr-app/`; pick projects, switch OMP ↔ OpenCode (writes `.herdr/handoff.md`), catch up, and resume sessions
 - **Gas town** — multi-agent orchestrator (`gt`, `bd`, `bv`)
+
+---
+
+### OMP sessions & memory across PCs
+
+Bootstrap creates/clones the private `omp-sessions` Git repo at `~/git/omp-sessions`
+and links OMP's state into it:
+
+- `~/.omp/agent/sessions` → `~/git/omp-sessions/sessions/`
+- `~/.omp/agent/blobs` → `~/git/omp-sessions/blobs/`
+- `~/.local/state/omp/memories` → `~/git/omp-sessions/memories/` (Sharpshooter decision files)
+
+The remote defaults to `git@github.com:<dotfiles-owner>/omp-sessions.git` (or HTTPS
+if dotfiles was cloned over HTTPS, with automatic SSH/HTTPS fallback). If `gh` is
+authenticated and the repo does not exist, bootstrap creates it as a **private**
+repo. On a fresh PC, authenticate `gh auth login` (or have SSH access to GitHub)
+before bootstrap so the private repo can clone; otherwise setup creates a local-only
+repo and can be re-run after authentication. Override with `OMP_SYNC_REMOTE=...`,
+`OMP_SYNC_DIR=...`, or `OMP_SYNC_REPO_NAME=...`; disable auto-creation with
+`OMP_SYNC_CREATE=0`.
+
+```bash
+omp-sync status   # show repo + working tree state
+omp-sync pull     # pull changes before starting OMP on another PC
+omp-sync push     # commit + push after finishing work
+omp-sync sync     # pull, then commit + push
+```
+
+Do not resume the same session on two PCs at once; commit on one PC and pull on
+the other first. The sync repo contains session transcripts and command output —
+keep it private.
 
 ---
 
@@ -149,7 +181,7 @@ When you run `bootstrap.sh`, here's exactly what happens:
 | 5 | Runs `go install` for gas town (`gt`, `bd`, `bv`) |
 | 6 | Initializes git in the dotfiles checkout if needed |
 | 7 | Writes `sourceDir` to `~/.config/chezmoi/chezmoi.toml` and runs `chezmoi apply --force` |
-| 8 | Runs post-install: `mise install` (OMP/OpenCode), Herdr TUI fallback, Herdr app install + `herdr` layout seed, Herdr integrations (`omp`, `opencode`), OMP ECC plugin, OpenCode scaffold/skills, git stubs, zsh plugin fallbacks, scaffolders |
+| 8 | Runs post-install: `mise install` (OMP/OpenCode), Herdr TUI fallback, Herdr app install + `herdr` layout seed, Herdr integrations (`omp`, `opencode`), OMP ECC plugin, Git-backed OMP sync (sessions/blobs/Sharpshooter memory), OpenCode scaffold/skills, git stubs, zsh plugin fallbacks, scaffolders |
 
 ### After bootstrap
 
@@ -249,7 +281,7 @@ dotfiles/
 │   ├── starship.toml
 │   ├── opencode/                   ← OpenCode agents/skills/commands/themes
 │   └── ... (atuin, yazi, btop, lazygit, tmux, uv, ripgrep, etc.)
-├── dot_local/bin/                  ← ~/.local/bin/ helpers (herdr-zoxide, herdr-nvim-nav, herdr-move-workspace)
+├── dot_local/bin/                  ← ~/.local/bin/ helpers (herdr-zoxide, herdr-nvim-nav, herdr-move-workspace, omp-sync)
 ├── packages/
 │   ├── manifest.yaml               ← single tool manifest (all tools, per OS)
 │   ├── arch.txt                    ← Arch package list (reference)
@@ -260,7 +292,8 @@ dotfiles/
 │   ├── lib.sh                      ← shared functions (detect OS, install Herdr, gas town, etc.)
 │   ├── install-{arch,fedora,debian,mac}.sh   ← OS-specific installers
 │   ├── install-windows.ps1         ← Windows (native) installer
-│   ├── post-install.sh             ← mise tools, Herdr app/integrations, OMP ECC, OpenCode, git stubs
+│   ├── omp-sync-setup.sh           ← Git-backed OMP sessions/blobs/Sharpshooter memory
+│   ├── post-install.sh             ← mise tools, Herdr app/integrations, OMP ECC, OMP sync, OpenCode, git stubs
 │   └── verify.sh                   ← environment verification
 ├── templates/                      ← copy-once project templates
 ├── docs/                           ← documentation (keymaps, secrets, opencode, etc.)

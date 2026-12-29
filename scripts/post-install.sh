@@ -4,6 +4,8 @@ set -euo pipefail
 
 echo "==> Post-install hooks"
 
+dotfiles_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 # Tools installed by this script land here first (Herdr, Herdr app, mise shims).
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 
@@ -78,7 +80,6 @@ echo "  -> direnv: use 'da' to allow, 'dr' to reload, 'dst' for status"
 
 # Create includeIf work/personal stubs if missing
 if [[ ! -f $HOME/.gitconfig.local ]]; then
-  dotfiles_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   if [[ -f "$dotfiles_root/docs/gitconfig.local.example" ]]; then
     cp "$dotfiles_root/docs/gitconfig.local.example" "$HOME/.gitconfig.local"
     echo "  -> Created ~/.gitconfig.local (EDIT IT with your name/email)"
@@ -168,6 +169,13 @@ else
   echo "  -> omp not installed; skipping ECC plugin"
 fi
 
+# OMP: Git-backed sessions/blobs and Sharpshooter memory (private sync repo)
+if [[ -f "$dotfiles_root/scripts/omp-sync-setup.sh" ]]; then
+  echo "  -> Setting up Git-backed OMP sync (sessions + Sharpshooter memory)"
+  bash "$dotfiles_root/scripts/omp-sync-setup.sh" \
+    || echo "  -> OMP sync setup failed; rerun: bash $dotfiles_root/scripts/omp-sync-setup.sh"
+fi
+
 # OpenCode: scaffold the ~/.config/opencode directories
 mkdir -p "$HOME/.config/opencode"/{agents,skills,commands,themes,instructions}
 mkdir -p "$HOME/.agents/skills" "$HOME/.opencode/skills"
@@ -221,7 +229,6 @@ else
 fi
 
 # Hook up the new-skill / new-agent scaffolders (add to ~/.local/bin)
-dotfiles_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ -d "$dotfiles_root/scripts" ]]; then
   mkdir -p "$HOME/.local/bin"
   for scaffolder in new-skill.sh new-agent.sh; do

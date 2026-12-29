@@ -236,7 +236,15 @@ check_file "$XDG_CONFIG_HOME/herdr-app/layouts/herdr.json"
 check_file "$XDG_CONFIG_HOME/herdr-app/mods/projects/main.js"
 check_file "$HOME/.local/bin/herdr-zoxide"
 check_file "$HOME/.local/bin/herdr-nvim-nav"
+check_file "$HOME/.local/bin/omp-sync"
 check_file "$HOME/.omp/agent/config.yml"
+check_symlink "$HOME/.omp/agent/sessions"
+check_symlink "$XDG_STATE_HOME/omp/memories"
+if [[ -d "${OMP_SYNC_DIR:-$HOME/git/omp-sessions}/.git" ]]; then
+  ok "OMP sync repo: ${OMP_SYNC_DIR:-$HOME/git/omp-sessions}"
+else
+  fail "OMP sync repo missing (run: bash scripts/omp-sync-setup.sh)"
+fi
 check_file "$XDG_CONFIG_HOME/mise/config.toml"
 if command -v omp >/dev/null && omp plugin list 2>/dev/null | grep -q 'ecc-universal'; then
   ok "OMP ECC plugin installed"
@@ -247,6 +255,14 @@ if command -v herdr >/dev/null && herdr integration status 2>/dev/null | grep -q
   ok "Herdr integration: omp"
 else
   warn "Herdr integration for omp not installed (run: herdr integration install omp)"
+fi
+if command -v omp >/dev/null; then
+  memory_backend="$(omp config get memory.backend 2>/dev/null || true)"
+  if [[ "$memory_backend" == "sharpshooter" ]]; then
+    ok "OMP memory backend: sharpshooter"
+  else
+    fail "OMP memory backend is '${memory_backend:-unknown}' (expected sharpshooter; run: omp config set memory.backend sharpshooter)"
+  fi
 fi
 
 # 17. PATH / bin

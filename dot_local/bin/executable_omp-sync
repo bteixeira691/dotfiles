@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# omp-sync — sync the Git-backed OMP sessions, blobs, and Sharpshooter memory.
+set -euo pipefail
+
+SYNC_DIR="${OMP_SYNC_DIR:-$HOME/git/omp-sessions}"
+
+usage() {
+  cat <<'USAGE'
+Usage: omp-sync [status|pull|push|sync]
+
+  status   Show repo and working-tree status (default)
+  pull     Pull remote changes before starting OMP on another PC
+  push     Commit and push local OMP sessions/memory
+  sync     Pull, then commit and push
+USAGE
+}
+
+if [[ ! -d "$SYNC_DIR/.git" ]]; then
+  echo "omp-sync: repo not found at $SYNC_DIR" >&2
+  echo "Run: bash ~/dotfiles/scripts/omp-sync-setup.sh" >&2
+  exit 1
+fi
+
+cmd="${1:-status}"
+case "$cmd" in
+  status)
+    git -C "$SYNC_DIR" status --short --branch
+    ;;
+  pull)
+    git -C "$SYNC_DIR" pull --rebase --autostash
+    ;;
+  push)
+    git -C "$SYNC_DIR" add -A
+    if ! git -C "$SYNC_DIR" diff --cached --quiet; then
+      host="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)"
+      git -C "$SYNC_DIR" commit -m "chore: sync OMP state from $host ($(date -u +%Y-%m-%dT%H:%M:%SZ))" >/dev/null
+    fi
+    branch="$(git -C "$SYNC_DIR" branch --show-current 2>/dev/null || echo main)"
+    if ! git -C "$SYNC_DIR" remote get-url origin >/dev/null 2>&1; then
+      echo "omp-sync: no git remote configured (set one with git -C $SYNC_DIR remote add origin URL)" >&2
+      exit 1
+    fi
+    git -C "$SYNC_DIR" push -u origin "$branch"
+    ;;
+  sync)
+    "$0" pull
+    "$0" push
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
